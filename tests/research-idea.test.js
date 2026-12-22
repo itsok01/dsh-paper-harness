@@ -81,3 +81,36 @@ test('actual PaperStore import triggers background job when opted in',async()=>{
    assert.equal((await idea.status(record.id)).data.paperId,record.id)
  }finally{idea.dispose();await rm(root,{recursive:true,force:true})}
 })
+test('local resource evidence does not require an artificial heading in the paper',()=>{
+ const fixture=structuredClone(sample),doc=structuredClone(paper)
+ doc.pages[3]='We received direct access to the company data through a research partnership.'
+ fixture.method.opportunity={kind:'researchResources',title:'企业合作资源',description:'我可以借助合作渠道取得真实工作数据。',sourcePage:4,sourceQuote:'We received direct access to the company data through a research partnership.'}
+ const actual=validateIdea(JSON.stringify(fixture),doc)
+ assert.equal(actual.method.opportunity.title,'企业合作资源')
+ fixture.method.opportunity.sourceQuote='This quote does not appear on the page'
+ assert.equal(validateIdea(JSON.stringify(fixture),doc).method.opportunity,null)
+})
+test('academic opportunity uses verified candidate metadata and exact abstract quotation',()=>{
+ const fixture=structuredClone(sample)
+ const candidate={id:'candidate-1',title:'Verified study',year:'2023',venue:'Journal',url:'https://doi.org/10.1234/example',abstract:'A field experiment at MIT Solve examined innovator attention.'}
+ fixture.method.opportunity={kind:'priorStudy',title:'wrong title',url:'https://example.org',description:'我可以借鉴其竞赛情境。',candidateId:candidate.id,sourceQuote:candidate.abstract}
+ const actual=validateIdea(JSON.stringify(fixture),paper,[candidate])
+ assert.equal(actual.method.opportunity.title,candidate.title)
+ assert.equal(actual.method.opportunity.url,candidate.url)
+ fixture.method.opportunity.sourceQuote='Unverified material in candidate abstract'
+ assert.equal(validateIdea(JSON.stringify(fixture),paper,[candidate]).method.opportunity,null)
+})
+test('optional lookup submits only named setting and includes verified candidates in final prompt',async()=>{
+ const doc=structuredClone(paper);doc.pages[0]='The study took place at MIT Solve in 2024.';doc.year='2026'
+ const fixture=structuredClone(sample)
+ const candidate={title:'Prior MIT Solve study',year:'2023',venue:'Journal',url:'https://doi.org/10.1234/example',abstract:'A field experiment at MIT Solve examined innovator attention.'}
+ fixture.method.opportunity={kind:'priorStudy',title:candidate.title,description:'我可以借鉴其竞赛情境。',candidateId:'candidate-1',sourceQuote:candidate.abstract}
+ let calls=0,query=''
+ const adapter={async *streamText({system,messages}){
+  if(++calls===1)yield JSON.stringify({setting:'MIT Solve',page:1,studyYear:2024})
+  else{assert.match(system,/完整标准案例/);assert.match(messages[0].content[0].text,/Prior MIT Solve study/);yield JSON.stringify(fixture)}
+ }}
+ const result=await generateIdea(doc,adapter,new AbortController().signal,()=>{},async q=>{query=q;return {results:[candidate]}})
+ assert.equal(query,'MIT Solve field experiment')
+ assert.equal(result.method.opportunity.title,candidate.title)
+})
