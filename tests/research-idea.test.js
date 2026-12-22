@@ -39,3 +39,45 @@ test('opt-in, queue deduplication, persistence, cached reuse and content invalid
   service.dispose()
  }finally{await rm(root,{recursive:true,force:true})}
 })
+
+import {createLlm} from '../lib/llm.js'
+import {PaperStore} from '../lib/store.js'
+test('reasoning-only stream retries with larger output budget, without changing ordinary chat',async()=>{
+ const calls=[]
+ const service={
+   async resolveModelInfo(){return {reasoning:{efforts:[{id:'low'},{id:'high'}]}}},
+   async *stream(options){
+     calls.push(options)
+     if(calls.length===1){yield {type:'reasoning-delta',text:'hidden'};yield {type:'finish',reason:{kind:'length'}}}
+     else{yield {type:'text-delta',text:'正文'};yield {type:'finish',reason:{kind:'stop'}}}
+   }
+ }
+ const adapter=createLlm({ctx:{get:k=>k==='llm'?service:{currentSelection:()=>({provider:'deepseek',model:'deepseek-flash'})}}})
+ const chunks=[]
+ for await(const d of adapter.streamText({system:'test',messages:[],maxTokens:1500,temperature:.2,analysis:true}))chunks.push(d)
+ assert.deepEqual(chunks,['正文'])
+ assert.equal(calls.length,2)
+ assert.equal(calls[0].reasoningEffort,'low')
+ assert.equal(calls[0].temperature,undefined)
+ assert.ok(calls[1].maxTokens>=8000)
+ assert.equal(calls[1].reasoningEffort,undefined)
+})
+test('empty response includes selected model, event types and finish diagnostics',async()=>{
+ const service={async *stream(){yield {type:'reasoning-delta',text:'hidden'};yield {type:'finish',reason:{kind:'length'}}}}
+ const adapter=createLlm({ctx:{get:k=>k==='llm'?service:{currentSelection:()=>({provider:'deepseek',model:'deepseek-flash'})}}})
+ await assert.rejects(async()=>{
+   for await(const d of adapter.streamText({system:'test',messages:[],analysis:true}))void d
+ },/deepseek-flash.*reasoning-delta.*length/)
+})
+test('actual PaperStore import triggers background job when opted in',async()=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'idea-ingest-'))
+ const store=new PaperStore({libraryRoot:root,engine:{async analyze(){return {figures:[],textPages:paper.pages,text:paper.text,title:paper.title,pageCount:5,analyzedPages:5}}}})
+ const idea=createIdeaService({store,llm})
+ try{
+   await store.init();await idea.init();store.onNewPaper=idea.onNewPaper
+   await idea.setAuto(true,true)
+   const record=await store.importPdf(Buffer.from('fake text PDF'),'test.pdf')
+   await wait(async()=> (await idea.status(record.id)).state==='ready')
+   assert.equal((await idea.status(record.id)).data.paperId,record.id)
+ }finally{idea.dispose();await rm(root,{recursive:true,force:true})}
+})
