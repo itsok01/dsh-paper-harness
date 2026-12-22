@@ -392,11 +392,10 @@ window.__ModuleLoader__.load({
     }
 
 
-    // Research idea preview (phase 1): fixture data only, no network/model call.
-    const IDEA_SAMPLE = {"schemaVersion":1,"paperId":"demo-narrative-ai","paperTitle":"The Narrative AI Advantage?","diagram":{"target":"AI解释 → 增进理解 → 改善人机协作","instrument":"解释的说服力可能替代独立思考","experiment":"MIT Solve 真实创新筛选任务","oldMechanism":["AI解释","增进理解","改善人机协作"],"newMechanism":["AI解释","增强说服力","抑制独立判断"],"testingDesign":"固定AI建议，随机改变是否提供解释","indicators":[{"label":"错误遵从","direction":"up","status":"prediction"},{"label":"有效纠错","direction":"down","status":"prediction"},{"label":"独立核查","direction":"down","status":"prediction"}],"insight":"AI解释可能不是在增强人的判断能力，而是在说服人接受AI的判断。"},"challenge":{"target":"可解释人工智能、人机协作研究。既有研究强调AI的可解释性与透明度，认为解释模型预测能够帮助人类理解AI的判断。","assumption":"AI在给出建议的同时提供解释，能够帮助人类理解判断依据、识别AI错误，实现更有效的人机互补。","borrowedTheory":"在高认知负荷下，人类可能从中心路径（分析性思考）转向边缘路径（依赖语言流畅性、说服力等表面线索）。","instrument":"认知心理学中的精细加工可能性模型（ELM）、行为决策理论、LLM解释研究。","newMechanism":"LLM生成的叙述性解释可能不是在增进人类对AI判断的理解，而是在说服人类接受AI的判断，从而削弱人机互补。"},"method":{"experiment":"我想在一个认知负荷高、判断具有主观性、又难以立即获得反馈的情境下，观察AI解释如何影响人类决策。于是，我选择了 MIT Solve 的真实创新筛选任务。","opportunity":{"title":"Climate Change Framing and Innovator Attention: Evidence from an Email Field Experiment","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC9934014/","meta":"2023 · 可借鉴案例","description":"同样利用 MIT Solve 创新竞赛，随机改变邀请邮件中的气候变化信息，研究不同的信息表述如何影响创新者的注意力。","kind":"priorStudy"},"theorizing":"当评估者需要在短时间内处理大量创新方案时，流畅且有说服力的AI解释可能成为他们接受建议的捷径。因此，我将AI解释从帮助人类理解判断的工具，重新理解为说服人类接受判断的工具。","testing":"我可以保持AI建议相同，仅随机改变是否提供解释。如果解释使人类更容易遵从错误建议、更少纠正AI错误、更少独立核查原始信息，就能为我提出的说服机制提供证据。"},"sources":[{"field":"challenge.assumption","page":2,"quote":"narratives enhance transparency by making AI reasoning visible"},{"field":"challenge.borrowedTheory","page":5,"quote":"individuals shift from systematic, analytical processing"},{"field":"method.theorizing","page":5,"quote":"making recommendations easier to accept rather than by enabling systematic verification of model reasoning"}]}
+    // Research idea: actual per-paper results.
     const IDEA_CSS = `
-.ph-idea-overlay {position:fixed;inset:0;z-index:95;background:rgba(22,31,45,.48);display:flex;align-items:center;justify-content:center;padding:18px}
-.ph-idea-dialog {width:min(1300px,100%);height:min(920px,94vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbe0e8;border-radius:16px;background:#fff;color:#1b2430;box-shadow:0 24px 96px #101a3540;font-size:15px;line-height:1.65}
+.ph-idea-overlay {position:fixed;inset:48px 0 0;z-index:95;background:rgba(22,31,45,.48);display:flex;align-items:center;justify-content:center;padding:12px 20px 18px;box-sizing:border-box}
+.ph-idea-dialog {width:min(1100px,100%);height:min(760px,calc(100dvh - 84px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbe0e8;border-radius:16px;background:#fff;color:#1b2430;box-shadow:0 24px 96px #101a3540;font-size:15px;line-height:1.65}
 .ph-idea-dialog *{box-sizing:border-box}
 .ph-idea-top {display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid #e4e8ed}
 .ph-idea-top h2{margin:0;text-align:center;font-size:20px;line-height:1.35;font-weight:650}
@@ -437,14 +436,49 @@ window.__ModuleLoader__.load({
 .ph-idea-opportunity .meta{font-size:11px;color:#657083}
 .ph-idea-para details{margin-top:5px}.ph-idea-para summary{font-size:12px;color:#315da8;cursor:pointer;width:fit-content}
 .ph-idea-para blockquote{margin:6px 0;border-left:2px solid #b8c9df;padding:5px 10px;font-size:12px;color:#566170;background:#f6f8fb}
+.ph-idea-empty{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:14px;text-align:center}
+.ph-idea-empty h3{margin:0;font-size:20px}.ph-idea-empty p{max-width:480px;margin:0;color:#657083}.ph-idea-controls{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}.ph-idea-controls button{font-size:11px;white-space:nowrap}.ph-idea-status{color:#657083;font-size:11px;margin-top:2px;display:block}
 .ph-idea-dialog button:focus-visible,.ph-idea-dialog a:focus-visible,.ph-idea-dialog summary:focus-visible{outline:3px solid #5795ec;outline-offset:2px}
-@media(max-width:800px){.ph-idea-overlay{padding:0}.ph-idea-dialog{width:100%;height:100dvh;border-radius:0}.ph-idea-top{grid-template-columns:auto 1fr auto;padding:10px 12px;gap:8px}.ph-idea-top h2{font-size:16px}.ph-idea-mode{max-width:80px;font-size:10px}.ph-idea-content{display:block;overflow:auto}.ph-idea-graph,.ph-idea-story{overflow:visible;padding:20px}.ph-idea-graph{border-right:0;border-bottom:1px solid #e4e8ed}}
+@media(max-width:800px){.ph-idea-overlay{padding:6px}.ph-idea-dialog{width:100%;height:calc(100dvh - 60px);border-radius:10px}.ph-idea-top{grid-template-columns:auto 1fr auto;padding:10px 12px;gap:8px}.ph-idea-top h2{font-size:16px}.ph-idea-mode{max-width:80px;font-size:10px}.ph-idea-content{display:block;overflow:auto}.ph-idea-graph,.ph-idea-story{overflow:visible;padding:20px}.ph-idea-graph{border-right:0;border-bottom:1px solid #e4e8ed}}
 `
     function IdeaIcon({ kind }) {
       return h('svg',{className:'ph-idea-icon',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
         h('path',{d:kind==='crown'?'m2 7 5 5 5-8 5 8 5-5-2 13H4L2 7Z M4 17h16':'M14.5 17.5 3 6V3h3l11.5 11.5 M13 19l6-6 M16 16l4 4 M19 21l2-2'}))
     }
-    function IdeaPreview({ paper, onClose, data = IDEA_SAMPLE }) {
+    function IdeaPreview({ paper, onClose }) {
+      const [result,setResult]=useState(null)
+      const [busy,setBusy]=useState(false)
+      const [problem,setProblem]=useState('')
+      const alive=useRef(true)
+      const route='/research-idea/'+encodeURIComponent(paper.id)
+      useEffect(()=>{
+        alive.current=true
+        let stop=false
+        const poll=async()=>{
+          try {
+            const next=await api(route)
+            if(!stop) { setResult(next); setProblem('') }
+          } catch(e){if(!stop)setProblem(String(e.message||e))}
+        }
+        void poll()
+        const timer=setInterval(poll,1800)
+        return ()=>{stop=true;alive.current=false;clearInterval(timer)}
+      },[route])
+      const begin=async(force=false)=>{
+        setBusy(true);setProblem('')
+        try{const next=await api(route,{method:'POST',body:{consent:true,force}});if(alive.current)setResult(next)}
+        catch(e){if(alive.current)setProblem(String(e.message||e))}
+        finally{if(alive.current)setBusy(false)}
+      }
+      const toggleAuto=async()=>{
+        const next=!result?.auto
+        if(next && !window.confirm('启用后，新导入论文的可解析文本将自动发送至 DSH 当前模型进行分析。是否启用？'))return
+        setBusy(true);setProblem('')
+        try{const config=await api('/research-idea/settings',{method:'POST',body:{auto:next,consent:true}});if(alive.current)setResult(old=>({...old,...config}))}
+        catch(e){if(alive.current)setProblem(String(e.message||e))}
+        finally{if(alive.current)setBusy(false)}
+      }
+      const data=result?.state==='ready'?result.data:null
       const closeRef = useRef(null)
       const dialogRef = useRef(null)
       useEffect(() => {
@@ -462,6 +496,20 @@ window.__ModuleLoader__.load({
         document.addEventListener('keydown', handle, true)
         return () => { document.removeEventListener('keydown',handle,true); if (before?.isConnected) before.focus() }
       }, [onClose])
+      const isRunning=['queued','running'].includes(result?.state)
+      const header=h('header',{className:'ph-idea-top'},
+        h('button',{className:'ph-idea-back',onClick:onClose,ref:closeRef,type:'button'},'← 返回阅读'),
+        h('h2',{id:'ph-idea-title'},'Idea 从何而来'),
+        h('div',{className:'ph-idea-controls'},
+          data?h('button',{className:'ph-btn ghost',disabled:busy,onClick:()=>{if(window.confirm('重新分析将发送论文文本至 DSH 当前模型。继续？'))void begin(true)}},'重新分析'):null,
+          result?h('button',{className:'ph-btn ghost',disabled:busy,onClick:toggleAuto},result.auto?'自动分析：开':'自动分析：关'):null))
+      const shell=content=>h('div',{className:'ph-idea-overlay'},
+        h('style',null,IDEA_CSS),
+        h('article',{className:'ph-idea-dialog',role:'dialog','aria-modal':true,'aria-labelledby':'ph-idea-title',ref:dialogRef},header,content))
+      if(!data)return shell(h('div',{className:'ph-idea-empty','aria-live':'polite'},
+        h('h3',null,problem||result?.state==='error'?'暂未完成解析':isRunning?(result.state==='queued'?'等待解析…':'正在重构研究构思…'):result?'这篇文献还没有解析':'正在加载…'),
+        h('p',null,problem||result?.error||(isRunning?'分析将在后台继续，你可以先返回阅读。':result?'分析会将论文文本发送至 DSH 当前模型；结果将保存在本地。':'')),
+        result&&!isRunning?h('button',{className:'ph-btn',disabled:busy||!result.modelAvailable,onClick:()=>begin(result.state==='error')},result.modelAvailable?(result.state==='error'?'重试解析':'开始解析'):'请先选择 DSH 模型'):null))
       const d=data.diagram,c=data.challenge,m=data.method
       const node=(kind,title,body,icon,extra)=>h('div',{className:'ph-idea-node '+kind},
         icon?h(IdeaIcon,{kind:icon}):null,h('h4',null,title),body?h('p',null,body):null,extra)
@@ -478,14 +526,7 @@ window.__ModuleLoader__.load({
       const sectionTitle=(num,title)=>h('h3',null,h('span',{className:'ph-idea-number'},num),title)
       const opportunity=m.opportunity
       const url=opportunity?.url && /^https?:\/\//i.test(opportunity.url) ? opportunity.url : null
-      const samePaper=String(paper?.title||paper?.fileName||'').toLowerCase().includes('narrative ai advantage')
-      return h('div',{className:'ph-idea-overlay'},
-        h('style',null,IDEA_CSS),
-        h('article',{className:'ph-idea-dialog',role:'dialog','aria-modal':true,'aria-labelledby':'ph-idea-title',ref:dialogRef},
-          h('header',{className:'ph-idea-top'},
-            h('button',{className:'ph-idea-back',onClick:onClose,ref:closeRef,type:'button'},'← 返回阅读'),
-            h('h2',{id:'ph-idea-title'},'来自作者思路的解析'),
-            h('span',{className:'ph-idea-mode'},samePaper?'界面原型 · 标准案例':'界面原型 · 非当前论文')),
+      return shell(
           h('div',{className:'ph-idea-content'},
             h('div',{className:'ph-idea-graph'},
               h('h3',null,'研究构思一图读懂'),
@@ -497,9 +538,11 @@ window.__ModuleLoader__.load({
                 h('div',{className:'ph-idea-compare'},chain(d.oldMechanism,false),chain(d.newMechanism,true)),
                 h('div',{className:'ph-idea-note'},'挑战既有理论假设，重新解释作用机制'))),arrow(),
               node('','Testing｜验证机制',d.testingDesign,null,h('div',{className:'ph-idea-indicators'},
-                d.indicators.map((x,i)=>h('div',{key:i},h('strong',null,({up:'↑',down:'↓',same:'≈',none:'—'})[x.direction]),h('span',null,x.label))))),arrow(),
+                d.indicators.map((x,i)=>h('div',{key:i},h('strong',null,({up:'↑',down:'↓',same:'≈',none:'—'})[x.direction]),h('span',null,x.label),h('small',{className:'ph-idea-status'},({prediction:'理论预测',result:'实证结果',mixed:'预测及结果'})[x.status]))))),arrow(),
               node('insight','新的理论认识',d.insight)),
             h('div',{className:'ph-idea-story'},
+              problem?h('p',{className:'ph-idea-status'},problem):null,
+              paper.analyzedPages < paper.pageCount?h('p',{className:'ph-idea-status'},'基于已解析的 '+paper.analyzedPages+' / '+paper.pageCount+' 页'):null,
               h('section',null,sectionTitle('01','我想要挑战什么？'),
                 para('Target',c.target,'challenge.target'),
                 para('这些文献里隐含着 Assumption',c.assumption,'challenge.assumption'),
@@ -509,10 +552,10 @@ window.__ModuleLoader__.load({
               h('section',null,sectionTitle('02','我是怎么做的？'),
                 para('我需要找到一个能够观察这种现象的实验情境',m.experiment,'method.experiment',false,'Cool Experiment｜发现实验机会'),
                 opportunity?h('div',{className:'ph-idea-opportunity'},
-                  h('div',{className:'meta'},'可参考的研究情境'),url?h('a',{href:url,target:'_blank',rel:'noopener noreferrer'},opportunity.title):h('strong',null,opportunity.title),
+                  h('div',{className:'meta'},({priorStudy:'可借鉴的先前研究',publicNews:'公开情境线索',researchResources:'研究资源线索'})[opportunity.kind]),url?h('a',{href:url,target:'_blank',rel:'noopener noreferrer'},opportunity.title):h('strong',null,opportunity.title),
                   h('div',{className:'meta'},opportunity.meta||''),h('p',null,opportunity.description)):null,
                 para('在这个情境下，我可以怎样重新解释原有机制？',m.theorizing,'method.theorizing',false,'Theorizing｜重新解释机制'),
-                para('我要怎样验证我的理论？',m.testing,'method.testing',false,'Testing｜验证机制'))))))
+                para('我要怎样验证我的理论？',m.testing,'method.testing',false,'Testing｜验证机制')))))
     }
 
     // ------------------------------------------------------------------ app
@@ -716,7 +759,7 @@ window.__ModuleLoader__.load({
         loadingPaper ? h('div', { className: 'ph-empty', style: { position: 'fixed', inset: 'auto 0 0 0', padding: 8 } }, '…') : null,
         onlineOpen ? h(OnlineSearch, { onClose: () => setOnlineOpen(false), onImported, toast, category: filters.category === 'all' ? '' : filters.category }) : null,
         h(Toasts, { items: toasts }),
-        paper && ideaOpen ? h(IdeaPreview, { paper, onClose: closeIdea }) : null,
+        paper && ideaOpen ? h(IdeaPreview, { key:paper.id, paper, onClose: closeIdea }) : null,
       )
     }
 
@@ -1050,7 +1093,7 @@ window.__ModuleLoader__.load({
             h('button', { className: 'ph-btn ghost', onClick: onBack }, '← ' + dict.back),
             h('span', { className: 'ph-sub' }, paper.category),
             h('span', { style: { flex: 1 } }),
-            h('button', { className: 'ph-btn ghost', onClick: onResearchPreview }, '研究构思预览'),
+            h('button', { className: 'ph-btn ghost', onClick: onResearchPreview }, 'Idea 从何而来'),
             h(
               'button',
               { className: 'ph-btn ghost', onClick: () => setChatOpen((open) => !open) },
@@ -2166,4 +2209,5 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
 
