@@ -13,6 +13,7 @@ import { PaperStore, STATUSES } from './lib/store.js'
 import { createOps } from './lib/ops.js'
 import { createApiHandler, PREFIX } from './lib/api.js'
 import { createLlm } from './lib/llm.js'
+import { createIdeaService } from './lib/research-idea.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PKG_ROOT = HERE
@@ -66,9 +67,12 @@ export function apply(ctx, config) {
   })
   const llm = createLlm({ ctx, log })
   const ops = createOps({ store, engine, llm, log })
+  const ideas = createIdeaService({ store, llm, log })
+  store.onNewPaper = ideas.onNewPaper
 
   const ready = (async () => {
     try {
+      await ideas.init()
       await store.init()
       log(`library: ${libraryRoot}`)
       if (cfg.autoIndex) store.kick('startup')
@@ -79,6 +83,7 @@ export function apply(ctx, config) {
 
   ctx.effect(() => () => {
     try {
+      ideas.dispose()
       engine.dispose()
     } catch {}
   })
@@ -119,8 +124,8 @@ export function apply(ctx, config) {
 
   // ---- browser API ----
   ctx.inject(['webServer'], (scope) => {
-    const handler = createApiHandler({ ops, llm, log })
-    scope.effect(() => scope.webServer.register({ kind: 'prefix', path: PREFIX, handler }))
+    const handler = createApiHandler({ ops, llm, ideas, log })
+    scope.effect(() => scope.webServer.register({ kind: 'prefix', path: PREFIX, handler: async (req, res) => { await ready; return handler(req, res) } }))
     log('api mounted at ' + PREFIX)
   })
 
@@ -302,3 +307,4 @@ export function apply(ctx, config) {
 function statusLabel(status) {
   return { unread: '未读', reading: '在读', read: '已读', mastered: '精读' }[status] || '未读'
 }
+
