@@ -391,6 +391,130 @@ window.__ModuleLoader__.load({
       )
     }
 
+
+    // Research idea preview (phase 1): fixture data only, no network/model call.
+    const IDEA_SAMPLE = {"schemaVersion":1,"paperId":"demo-narrative-ai","paperTitle":"The Narrative AI Advantage?","diagram":{"target":"AI解释 → 增进理解 → 改善人机协作","instrument":"解释的说服力可能替代独立思考","experiment":"MIT Solve 真实创新筛选任务","oldMechanism":["AI解释","增进理解","改善人机协作"],"newMechanism":["AI解释","增强说服力","抑制独立判断"],"testingDesign":"固定AI建议，随机改变是否提供解释","indicators":[{"label":"错误遵从","direction":"up","status":"prediction"},{"label":"有效纠错","direction":"down","status":"prediction"},{"label":"独立核查","direction":"down","status":"prediction"}],"insight":"AI解释可能不是在增强人的判断能力，而是在说服人接受AI的判断。"},"challenge":{"target":"可解释人工智能、人机协作研究。既有研究强调AI的可解释性与透明度，认为解释模型预测能够帮助人类理解AI的判断。","assumption":"AI在给出建议的同时提供解释，能够帮助人类理解判断依据、识别AI错误，实现更有效的人机互补。","borrowedTheory":"在高认知负荷下，人类可能从中心路径（分析性思考）转向边缘路径（依赖语言流畅性、说服力等表面线索）。","instrument":"认知心理学中的精细加工可能性模型（ELM）、行为决策理论、LLM解释研究。","newMechanism":"LLM生成的叙述性解释可能不是在增进人类对AI判断的理解，而是在说服人类接受AI的判断，从而削弱人机互补。"},"method":{"experiment":"我想在一个认知负荷高、判断具有主观性、又难以立即获得反馈的情境下，观察AI解释如何影响人类决策。于是，我选择了 MIT Solve 的真实创新筛选任务。","opportunity":{"title":"Climate Change Framing and Innovator Attention: Evidence from an Email Field Experiment","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC9934014/","meta":"2023 · 可借鉴案例","description":"同样利用 MIT Solve 创新竞赛，随机改变邀请邮件中的气候变化信息，研究不同的信息表述如何影响创新者的注意力。","kind":"priorStudy"},"theorizing":"当评估者需要在短时间内处理大量创新方案时，流畅且有说服力的AI解释可能成为他们接受建议的捷径。因此，我将AI解释从帮助人类理解判断的工具，重新理解为说服人类接受判断的工具。","testing":"我可以保持AI建议相同，仅随机改变是否提供解释。如果解释使人类更容易遵从错误建议、更少纠正AI错误、更少独立核查原始信息，就能为我提出的说服机制提供证据。"},"sources":[{"field":"challenge.assumption","page":2,"quote":"narratives enhance transparency by making AI reasoning visible"},{"field":"challenge.borrowedTheory","page":5,"quote":"individuals shift from systematic, analytical processing"},{"field":"method.theorizing","page":5,"quote":"making recommendations easier to accept rather than by enabling systematic verification of model reasoning"}]}
+    const IDEA_CSS = `
+.ph-idea-overlay {position:fixed;inset:0;z-index:95;background:rgba(22,31,45,.48);display:flex;align-items:center;justify-content:center;padding:18px}
+.ph-idea-dialog {width:min(1300px,100%);height:min(920px,94vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbe0e8;border-radius:16px;background:#fff;color:#1b2430;box-shadow:0 24px 96px #101a3540;font-size:15px;line-height:1.65}
+.ph-idea-dialog *{box-sizing:border-box}
+.ph-idea-top {display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid #e4e8ed}
+.ph-idea-top h2{margin:0;text-align:center;font-size:20px;line-height:1.35;font-weight:650}
+.ph-idea-back {justify-self:start;border:0;background:transparent;color:#1b2430;display:flex;align-items:center;gap:6px;cursor:pointer;padding:8px 4px;font:inherit}
+.ph-idea-mode{justify-self:end;color:#657083;font-size:11px;text-align:right;line-height:1.4}
+.ph-idea-content{display:grid;grid-template-columns:minmax(300px,44%) minmax(0,56%);min-height:0;flex:1}
+.ph-idea-graph,.ph-idea-story{overflow:auto;scrollbar-width:thin;min-width:0;padding:22px 26px 30px}
+.ph-idea-graph{background:#fafbfc;border-right:1px solid #e4e8ed}
+.ph-idea-graph>h3{font-size:18px;text-align:center;margin:0 0 15px;font-weight:680}
+.ph-idea-node{padding:11px 13px;border:1px solid #e4e8ed;border-radius:12px;text-align:center;background:#fff}
+.ph-idea-node h4{font-size:14px;line-height:1.5;margin:0 0 4px;font-weight:650}
+.ph-idea-node p{margin:0;font-size:14px;font-weight:560;line-height:1.6}
+.ph-idea-node.target{background:#fbf4df;border-color:#eadfbb}
+.ph-idea-node.instrument{background:#edf3fd;border-color:#dbe7f8}
+.ph-idea-node.insight{background:#eaf5ed;border-color:#d5e9db}
+.ph-idea-icon{width:26px;height:26px;display:block;margin:0 auto 2px}
+.ph-idea-node.target .ph-idea-icon{color:#997522}.ph-idea-node.instrument .ph-idea-icon{color:#315da8}
+.ph-idea-arrow{display:flex;justify-content:center;align-items:center;height:24px;color:#8894a4;font-size:20px;line-height:1}
+.ph-idea-arrow.challenge{height:32px;gap:8px;font-size:12px;color:#aa651c;font-weight:600}
+.ph-idea-arrow.challenge span{font-size:23px}
+.ph-idea-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0}
+.ph-idea-chain{background:#f2f4f6;border-radius:9px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.45;gap:2px}
+.ph-idea-chain.new{background:#fff1e6}.ph-idea-chain b{font-size:12px;color:#657083;margin-bottom:3px}
+.ph-idea-chain.new b{color:#a85923}.ph-idea-chain i{font-style:normal;color:#8a95a1;line-height:1}
+.ph-idea-chain.new i{color:#b96b30}.ph-idea-note{font-size:11px;color:#5f6b7a}
+.ph-idea-indicators{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+.ph-idea-indicators>div{background:#f7f8fa;border-radius:7px;padding:5px}
+.ph-idea-indicators strong{display:block;color:#b34343;font-size:21px;line-height:1.1}.ph-idea-indicators span{font-size:12px}
+.ph-idea-story section+section{margin-top:26px;padding-top:23px;border-top:1px solid #e4e8ed}
+.ph-idea-story h3{display:flex;align-items:center;gap:9px;font-size:20px;margin:0 0 18px;font-weight:680;line-height:1.35}
+.ph-idea-number{font-size:14px;color:#315da8;background:#eef3fc;padding:2px 8px;border-radius:7px}
+.ph-idea-para{margin:0 0 17px}.ph-idea-para h4{font-size:15px;line-height:1.5;margin:0 0 3px;font-weight:680}
+.ph-idea-para p{margin:0;line-height:1.8;font-size:15px}
+.ph-idea-para.key{padding:12px 15px;background:#fff5e9;border-left:3px solid #cb9451;border-radius:0 8px 8px 0}
+.ph-idea-tag{font-size:12px;color:#657083;margin-bottom:5px}
+.ph-idea-opportunity{border:1px solid #e4e8ed;padding:12px;border-radius:10px;margin:9px 0 20px;font-size:13px}
+.ph-idea-opportunity a{color:#315da8;font-weight:650;text-decoration:none}.ph-idea-opportunity p{margin:5px 0}
+.ph-idea-opportunity .meta{font-size:11px;color:#657083}
+.ph-idea-para details{margin-top:5px}.ph-idea-para summary{font-size:12px;color:#315da8;cursor:pointer;width:fit-content}
+.ph-idea-para blockquote{margin:6px 0;border-left:2px solid #b8c9df;padding:5px 10px;font-size:12px;color:#566170;background:#f6f8fb}
+.ph-idea-dialog button:focus-visible,.ph-idea-dialog a:focus-visible,.ph-idea-dialog summary:focus-visible{outline:3px solid #5795ec;outline-offset:2px}
+@media(max-width:800px){.ph-idea-overlay{padding:0}.ph-idea-dialog{width:100%;height:100dvh;border-radius:0}.ph-idea-top{grid-template-columns:auto 1fr auto;padding:10px 12px;gap:8px}.ph-idea-top h2{font-size:16px}.ph-idea-mode{max-width:80px;font-size:10px}.ph-idea-content{display:block;overflow:auto}.ph-idea-graph,.ph-idea-story{overflow:visible;padding:20px}.ph-idea-graph{border-right:0;border-bottom:1px solid #e4e8ed}}
+`
+    function IdeaIcon({ kind }) {
+      return h('svg',{className:'ph-idea-icon',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
+        h('path',{d:kind==='crown'?'m2 7 5 5 5-8 5 8 5-5-2 13H4L2 7Z M4 17h16':'M14.5 17.5 3 6V3h3l11.5 11.5 M13 19l6-6 M16 16l4 4 M19 21l2-2'}))
+    }
+    function IdeaPreview({ paper, onClose, data = IDEA_SAMPLE }) {
+      const closeRef = useRef(null)
+      const dialogRef = useRef(null)
+      useEffect(() => {
+        const before = document.activeElement
+        closeRef.current?.focus()
+        const handle = (e) => {
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return }
+          if (e.key !== 'Tab' || !dialogRef.current) return
+          const items = Array.from(dialogRef.current.querySelectorAll('button:not([disabled]),a[href],summary,[tabindex="0"]')).filter(x => x.getClientRects().length)
+          if (!items.length) return
+          const first = items[0], last = items[items.length - 1]
+          if (e.shiftKey && (document.activeElement === first || !dialogRef.current.contains(document.activeElement))) { e.preventDefault(); last.focus() }
+          else if (!e.shiftKey && (document.activeElement === last || !dialogRef.current.contains(document.activeElement))) { e.preventDefault(); first.focus() }
+        }
+        document.addEventListener('keydown', handle, true)
+        return () => { document.removeEventListener('keydown',handle,true); if (before?.isConnected) before.focus() }
+      }, [onClose])
+      const d=data.diagram,c=data.challenge,m=data.method
+      const node=(kind,title,body,icon,extra)=>h('div',{className:'ph-idea-node '+kind},
+        icon?h(IdeaIcon,{kind:icon}):null,h('h4',null,title),body?h('p',null,body):null,extra)
+      const arrow=()=>h('div',{className:'ph-idea-arrow','aria-hidden':true},'↓')
+      const chain=(steps,isNew)=>h('div',{className:'ph-idea-chain'+(isNew?' new':'')},
+        h('b',null,isNew?'新的理论机制':'既有理论机制'),
+        steps.flatMap((step,i)=>[i?h('i',{key:'a'+i,'aria-hidden':true},'↓'):null,h('span',{key:'s'+i},step)]))
+      const evidence=(field)=>{
+        const sources=data.sources.filter(s=>s.field===field)
+        return sources.length?h('details',null,h('summary',null,'对照原文'),sources.map((s,i)=>h('blockquote',{key:i},'第 '+s.page+' 页 · '+s.quote))):null
+      }
+      const para=(title,body,field,key=false,tag)=>h('div',{className:'ph-idea-para'+(key?' key':'')},
+        h('h4',null,title),tag?h('div',{className:'ph-idea-tag'},tag):null,h('p',null,body),evidence(field))
+      const sectionTitle=(num,title)=>h('h3',null,h('span',{className:'ph-idea-number'},num),title)
+      const opportunity=m.opportunity
+      const url=opportunity?.url && /^https?:\/\//i.test(opportunity.url) ? opportunity.url : null
+      const samePaper=String(paper?.title||paper?.fileName||'').toLowerCase().includes('narrative ai advantage')
+      return h('div',{className:'ph-idea-overlay'},
+        h('style',null,IDEA_CSS),
+        h('article',{className:'ph-idea-dialog',role:'dialog','aria-modal':true,'aria-labelledby':'ph-idea-title',ref:dialogRef},
+          h('header',{className:'ph-idea-top'},
+            h('button',{className:'ph-idea-back',onClick:onClose,ref:closeRef,type:'button'},'← 返回阅读'),
+            h('h2',{id:'ph-idea-title'},'来自作者思路的解析'),
+            h('span',{className:'ph-idea-mode'},samePaper?'界面原型 · 标准案例':'界面原型 · 非当前论文')),
+          h('div',{className:'ph-idea-content'},
+            h('div',{className:'ph-idea-graph'},
+              h('h3',null,'研究构思一图读懂'),
+              node('target','Target｜既有理论假设',d.target,'crown'),
+              h('div',{className:'ph-idea-arrow challenge'},h('span',{'aria-hidden':true},'↑'),'挑战 Assumption'),
+              node('instrument','Instrument｜借来的理论武器',d.instrument,'sword'),arrow(),
+              node('','Cool Experiment｜发现实验机会',d.experiment),arrow(),
+              node('','Theorizing｜重新解释机制',null,null,h(React.Fragment,null,
+                h('div',{className:'ph-idea-compare'},chain(d.oldMechanism,false),chain(d.newMechanism,true)),
+                h('div',{className:'ph-idea-note'},'挑战既有理论假设，重新解释作用机制'))),arrow(),
+              node('','Testing｜验证机制',d.testingDesign,null,h('div',{className:'ph-idea-indicators'},
+                d.indicators.map((x,i)=>h('div',{key:i},h('strong',null,({up:'↑',down:'↓',same:'≈',none:'—'})[x.direction]),h('span',null,x.label))))),arrow(),
+              node('insight','新的理论认识',d.insight)),
+            h('div',{className:'ph-idea-story'},
+              h('section',null,sectionTitle('01','我想要挑战什么？'),
+                para('Target',c.target,'challenge.target'),
+                para('这些文献里隐含着 Assumption',c.assumption,'challenge.assumption'),
+                para('但我从别的文献里看到了这样的理论',c.borrowedTheory,'challenge.borrowedTheory'),
+                para('Instrument',c.instrument,'challenge.instrument'),
+                para('于是我想要挑战既有理论假设，重新解释作用机制：',c.newMechanism,'challenge.newMechanism',true)),
+              h('section',null,sectionTitle('02','我是怎么做的？'),
+                para('我需要找到一个能够观察这种现象的实验情境',m.experiment,'method.experiment',false,'Cool Experiment｜发现实验机会'),
+                opportunity?h('div',{className:'ph-idea-opportunity'},
+                  h('div',{className:'meta'},'可参考的研究情境'),url?h('a',{href:url,target:'_blank',rel:'noopener noreferrer'},opportunity.title):h('strong',null,opportunity.title),
+                  h('div',{className:'meta'},opportunity.meta||''),h('p',null,opportunity.description)):null,
+                para('在这个情境下，我可以怎样重新解释原有机制？',m.theorizing,'method.theorizing',false,'Theorizing｜重新解释机制'),
+                para('我要怎样验证我的理论？',m.testing,'method.testing',false,'Testing｜验证机制'))))))
+    }
+
     // ------------------------------------------------------------------ app
     function App() {
       const [state, setState] = useState(null)
@@ -398,6 +522,8 @@ window.__ModuleLoader__.load({
       const [filters, setFilters] = useState({ q: '', category: 'all', status: 'all', tag: '' })
       const [paper, setPaper] = useState(null)
       const [loadingPaper, setLoadingPaper] = useState(false)
+      const [ideaOpen, setIdeaOpen] = useState(false)
+      const closeIdea = useCallback(() => setIdeaOpen(false), [])
       const [onlineOpen, setOnlineOpen] = useState(false)
       const [toasts, setToasts] = useState([])
       const [error, setError] = useState('')
@@ -467,6 +593,7 @@ window.__ModuleLoader__.load({
           try {
             const full = await api('/paper/' + encodeURIComponent(id))
             setPaper(full)
+            setIdeaOpen(true)
           } catch (err) {
             toast(dict.error + '：' + String(err.message || err), true)
           } finally {
@@ -547,7 +674,7 @@ window.__ModuleLoader__.load({
         }),
         state && state.scanning ? h('div', { className: 'ph-progress' }, h('i', { style: { width: progressWidth(state) } })) : null,
         paper
-          ? h(Reader, { paper, patchPaper, toast, onMoved: onMoved, onBack: () => setPaper(null), llm: state ? state.llm : null, onReload })
+          ? h(Reader, { paper, patchPaper, toast, onMoved: onMoved, onBack: () => { setIdeaOpen(false); setPaper(null) }, llm: state ? state.llm : null, onReload, onResearchPreview: () => setIdeaOpen(true) })
           : h(
               'div',
               { className: 'ph-body' },
@@ -589,6 +716,7 @@ window.__ModuleLoader__.load({
         loadingPaper ? h('div', { className: 'ph-empty', style: { position: 'fixed', inset: 'auto 0 0 0', padding: 8 } }, '…') : null,
         onlineOpen ? h(OnlineSearch, { onClose: () => setOnlineOpen(false), onImported, toast, category: filters.category === 'all' ? '' : filters.category }) : null,
         h(Toasts, { items: toasts }),
+        paper && ideaOpen ? h(IdeaPreview, { paper, onClose: closeIdea }) : null,
       )
     }
 
@@ -767,7 +895,7 @@ window.__ModuleLoader__.load({
     }
 
     // --------------------------------------------------------------- reader
-    function Reader({ paper, patchPaper, toast, onMoved, onBack, llm, onReload }) {
+    function Reader({ paper, patchPaper, toast, onMoved, onBack, llm, onReload, onResearchPreview }) {
       const [tab, setTab] = useState('doc')
       const [lightbox, setLightbox] = useState(null)
       const [zoom, setZoom] = useState(1.7)
@@ -922,6 +1050,7 @@ window.__ModuleLoader__.load({
             h('button', { className: 'ph-btn ghost', onClick: onBack }, '← ' + dict.back),
             h('span', { className: 'ph-sub' }, paper.category),
             h('span', { style: { flex: 1 } }),
+            h('button', { className: 'ph-btn ghost', onClick: onResearchPreview }, '研究构思预览'),
             h(
               'button',
               { className: 'ph-btn ghost', onClick: () => setChatOpen((open) => !open) },
@@ -2037,3 +2166,4 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
