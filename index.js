@@ -67,7 +67,7 @@ export function apply(ctx, config) {
   })
   const llm = createLlm({ ctx, log })
   const ops = createOps({ store, engine, llm, log })
-  const ideas = createIdeaService({ store, llm, log })
+  const ideas = createIdeaService({ store, llm, log, search: query => ops.online(query, 'all', 8) })
   store.onNewPaper = ideas.onNewPaper
 
   const ready = (async () => {
