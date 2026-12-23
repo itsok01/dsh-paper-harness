@@ -13,6 +13,8 @@ import { PaperStore, STATUSES } from './lib/store.js'
 import { createOps } from './lib/ops.js'
 import { createApiHandler, PREFIX } from './lib/api.js'
 import { createLlm } from './lib/llm.js'
+import { createIdeaService } from './lib/research-idea.js'
+import { createOpportunitySearch } from './lib/opportunity-search.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PKG_ROOT = HERE
@@ -66,9 +68,12 @@ export function apply(ctx, config) {
   })
   const llm = createLlm({ ctx, log })
   const ops = createOps({ store, engine, llm, log })
+  const ideas = createIdeaService({ store, llm, log, search: createOpportunitySearch({ academicSearch:query=>ops.online(query,'all',12), nativeSearch:(query,signal)=>{const web=ctx.get?.('web')||ctx.web;if(!web?.search)throw Error('DSH 搜索服务不可用');return web.search({query,maxResults:10,llmProvider:llm.resolveModel().provider},signal)}, nativeFetch:(url,signal)=>{const web=ctx.get?.('web')||ctx.web;if(!web?.fetch)throw Error('DSH 网页读取服务不可用');return web.fetch({url},signal)}, webKey:cfg.braveSearchApiKey||process.env.BRAVE_SEARCH_API_KEY||'', log }) })
+  store.onNewPaper = ideas.onNewPaper
 
   const ready = (async () => {
     try {
+      await ideas.init()
       await store.init()
       log(`library: ${libraryRoot}`)
       if (cfg.autoIndex) store.kick('startup')
@@ -79,6 +84,7 @@ export function apply(ctx, config) {
 
   ctx.effect(() => () => {
     try {
+      ideas.dispose()
       engine.dispose()
     } catch {}
   })
@@ -119,8 +125,8 @@ export function apply(ctx, config) {
 
   // ---- browser API ----
   ctx.inject(['webServer'], (scope) => {
-    const handler = createApiHandler({ ops, llm, log })
-    scope.effect(() => scope.webServer.register({ kind: 'prefix', path: PREFIX, handler }))
+    const handler = createApiHandler({ ops, llm, ideas, log })
+    scope.effect(() => scope.webServer.register({ kind: 'prefix', path: PREFIX, handler: async (req, res) => { await ready; return handler(req, res) } }))
     log('api mounted at ' + PREFIX)
   })
 
@@ -302,3 +308,4 @@ export function apply(ctx, config) {
 function statusLabel(status) {
   return { unread: '未读', reading: '在读', read: '已读', mastered: '精读' }[status] || '未读'
 }
+

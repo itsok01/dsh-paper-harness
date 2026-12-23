@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "paperId": "demo-narrative-ai",
+  "paperTitle": "The Narrative AI Advantage?",
+  "diagram": {
+    "target": "AI解释 → 增进理解 → 改善人机协作",
+    "instrument": "解释的说服力可能替代独立思考",
+    "experiment": "MIT Solve 真实创新筛选任务",
+    "oldMechanism": [
+      "AI解释",
+      "增进理解",
+      "改善人机协作"
+    ],
+    "newMechanism": [
+      "AI解释",
+      "增强说服力",
+      "抑制独立判断"
+    ],
+    "testingDesign": "固定AI建议，随机改变是否提供解释",
+    "indicators": [
+      {
+        "label": "错误遵从",
+        "direction": "up",
+        "status": "prediction"
+      },
+      {
+        "label": "有效纠错",
+        "direction": "down",
+        "status": "prediction"
+      },
+      {
+        "label": "独立核查",
+        "direction": "down",
+        "status": "prediction"
+      }
+    ],
+    "insight": "AI解释可能不是在增强人的判断能力，而是在说服人接受AI的判断。"
+  },
+  "challenge": {
+    "target": "可解释人工智能、人机协作研究。既有研究强调AI的可解释性与透明度，认为解释模型预测能够帮助人类理解AI的判断。",
+    "assumption": "AI在给出建议的同时提供解释，能够帮助人类理解判断依据、识别AI错误，实现更有效的人机互补。",
+    "borrowedTheory": "在高认知负荷下，人类可能从中心路径（分析性思考）转向边缘路径（依赖语言流畅性、说服力等表面线索）。",
+    "instrument": "认知心理学中的精细加工可能性模型（ELM）、行为决策理论、LLM解释研究。",
+    "newMechanism": "LLM生成的叙述性解释可能不是在增进人类对AI判断的理解，而是在说服人类接受AI的判断，从而削弱人机互补。"
+  },
+  "method": {
+    "experiment": "我想在一个认知负荷高、判断具有主观性、又难以立即获得反馈的情境下，观察AI解释如何影响人类决策。",
+    "opportunity": {
+      "title": "Climate Change Framing and Innovator Attention: Evidence from an Email Field Experiment",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9934014/",
+      "meta": "2023 · 可借鉴案例",
+      "description": "同样利用 MIT Solve 创新竞赛，随机改变邀请邮件中的气候变化信息，研究不同的信息表述如何影响创新者的注意力。",
+      "kind": "priorStudy"
+    },
+    "theorizing": "当评估者需要在短时间内处理大量创新方案时，流畅且有说服力的AI解释可能成为他们接受建议的捷径。因此，我将AI解释从帮助人类理解判断的工具，重新理解为说服人类接受判断的工具。",
+    "testing": "我可以保持AI建议相同，仅随机改变是否提供解释。如果解释使人类更容易遵从错误建议、更少纠正AI错误、更少独立核查原始信息，就能为我提出的说服机制提供证据。",
+    "settingChoice": "于是，我选择了 MIT Solve 的真实创新筛选任务。"
+  },
+  "sources": [
+    {
+      "field": "challenge.assumption",
+      "page": 2,
+      "quote": "narratives enhance transparency by making AI reasoning visible"
+    },
+    {
+      "field": "challenge.borrowedTheory",
+      "page": 5,
+      "quote": "individuals shift from systematic, analytical processing"
+    },
+    {
+      "field": "method.theorizing",
+      "page": 5,
+      "quote": "making recommendations easier to accept rather than by enabling systematic verification of model reasoning"
+    }
+  ]
+}
