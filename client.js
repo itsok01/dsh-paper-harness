@@ -448,6 +448,7 @@ window.__ModuleLoader__.load({
     function IdeaPreview({ paper, onClose, onSettingsChange }) {
       const [result,setResult]=useState(null)
       const [busy,setBusy]=useState(false)
+      const [choosingNetwork,setChoosingNetwork]=useState(false)
       const [problem,setProblem]=useState('')
       const alive=useRef(true)
       const route='/research-idea/'+encodeURIComponent(paper.id)
@@ -457,7 +458,7 @@ window.__ModuleLoader__.load({
         const poll=async()=>{
           try {
             let next=await api(route)
-            if(!stop && next.state==='idle' && next.auto && next.modelAvailable) next=await api(route,{method:'POST',body:{automatic:true}})
+            if(!stop && next.state==='idle' && next.auto && next.onlineChoice!=null && next.modelAvailable) next=await api(route,{method:'POST',body:{automatic:true}})
             if(!stop) { setResult(next); setProblem('') }
           } catch(e){if(!stop)setProblem(String(e.message||e))}
         }
@@ -475,16 +476,19 @@ window.__ModuleLoader__.load({
         const next=!result?.auto
         if(next && !window.confirm('启用后，新导入论文的可解析文本将自动发送至 DSH 当前模型进行分析。是否启用？'))return
         setBusy(true);setProblem('')
-        try{const config=await api('/research-idea/settings',{method:'POST',body:{auto:next,consent:true}});if(alive.current){setResult(old=>({...old,...config}));onSettingsChange?.();if(config.auto&&result?.state==='idle'&&config.modelAvailable){const next=await api(route,{method:'POST',body:{automatic:true}});if(alive.current)setResult(next)}}}
+        try{const config=await api('/research-idea/settings',{method:'POST',body:{auto:next,consent:true}});if(alive.current){setResult(old=>({...old,...config}));onSettingsChange?.();if(config.auto&&config.onlineChoice!=null&&result?.state==='idle'&&config.modelAvailable){const next=await api(route,{method:'POST',body:{automatic:true}});if(alive.current)setResult(next)}}}
         catch(e){if(alive.current)setProblem(String(e.message||e))}
         finally{if(alive.current)setBusy(false)}
       }
-      const toggleOnline=async()=>{
-        const next=!result?.online
-        if(next && !window.confirm('开启后，插件将向公开学术检索服务（及已配置的网页搜索服务）发送公开研究平台专名、已发表论文的作者姓名和通用情境关键词，用于寻找先例与合作机会；不发送论文全文。是否开启？'))return
+      const chooseNetwork=async(allowed)=>{
         setBusy(true);setProblem('')
-        try{const config=await api('/research-idea/settings',{method:'POST',body:{online:next,consent:true}});if(alive.current){setResult(old=>({...old,...config}));onSettingsChange?.()}}
-        catch(e){if(alive.current)setProblem(String(e.message||e))}
+        try{
+          const config=await api('/research-idea/settings',{method:'POST',body:{online:allowed,consent:true}})
+          if(!alive.current)return
+          setResult(old=>({...old,...config}));setChoosingNetwork(false);onSettingsChange?.()
+          const next=await api(route,{method:'POST',body:{consent:true,force:result?.state==='ready'||result?.state==='error'}})
+          if(alive.current)setResult(next)
+        }catch(e){if(alive.current)setProblem(String(e.message||e))}
         finally{if(alive.current)setBusy(false)}
       }
       const data=result?.state==='ready'?result.data:null
@@ -510,16 +514,26 @@ window.__ModuleLoader__.load({
         h('button',{className:'ph-idea-back',onClick:onClose,ref:closeRef,type:'button'},'← 返回阅读'),
         h('h2',{id:'ph-idea-title'},'Idea 从何而来'),
         h('div',{className:'ph-idea-controls'},
-          data?h('button',{className:'ph-btn ghost',disabled:busy,onClick:()=>{if(window.confirm('重新分析将发送论文文本至 DSH 当前模型。继续？'))void begin(true)}},'重新分析'):null,
-          result?h('button',{className:'ph-btn ghost',disabled:busy,onClick:toggleOnline},result.online?'机会检索：开':'机会检索：关'):null,
+          data?h('button',{className:'ph-btn ghost',disabled:busy||choosingNetwork,onClick:()=>setChoosingNetwork(true)},'重新分析'):null,
           result?h('button',{className:'ph-btn ghost',disabled:busy,onClick:toggleAuto},result.auto?'自动分析：开':'自动分析：关'):null))
       const shell=content=>h('div',{className:'ph-idea-overlay'},
         h('style',null,IDEA_CSS),
         h('article',{className:'ph-idea-dialog',role:'dialog','aria-modal':true,'aria-labelledby':'ph-idea-title',ref:dialogRef},header,content))
+      if(result&&!isRunning&&(result.onlineChoice==null||choosingNetwork))return shell(h('div',{className:'ph-idea-empty'},
+        h('h3',null,'允许联网查找研究机会？'),
+        h('p',null,'检索跨领域先例、公开信息及作者研究背景，寻找 Idea 的来源。只向检索服务发送必要的公开名称与关键词，不发送论文全文。'),
+        h('p',{className:'ph-idea-status'},'解析本身将使用 DSH 当前模型。选择将自动记住。'),
+        problem?h('p',null,problem):null,
+        h('div',{style:{display:'flex',gap:10,flexWrap:'wrap',justifyContent:'center'}},
+          h('button',{className:'ph-btn primary',disabled:busy||!result.modelAvailable,onClick:()=>chooseNetwork(true)},'允许联网并开始分析'),
+          h('button',{className:'ph-btn',disabled:busy||!result.modelAvailable,onClick:()=>chooseNetwork(false)},'不联网，开始分析')),
+        !result.modelAvailable?h('p',{className:'ph-idea-status'},'请先选择 DSH 模型'):null,
+        choosingNetwork&&data?h('button',{className:'ph-btn ghost',disabled:busy,onClick:()=>setChoosingNetwork(false)},'取消'):null))
       if(!data)return shell(h('div',{className:'ph-idea-empty','aria-live':'polite'},
         h('h3',null,problem||result?.state==='error'?'解析失败':isRunning?(result.state==='queued'?'等待解析…':'正在重构研究构思…'):result?'这篇文献还没有解析':'正在加载…'),
         h('p',null,problem||result?.error||(isRunning?((result?.progress?result.progress+'。':'')+'分析将在后台继续，你可以先返回阅读。'):result?(result.auto?'分析将发送论文文本至当前模型；结果保存在本地。':'自动分析尚未开启。开启后，新导入的文献将自动解析；也可仅分析本篇。'):'')),
-        result&&!isRunning?h('button',{className:'ph-btn',disabled:busy||!result.modelAvailable,onClick:()=>begin(result.state==='error')},result.modelAvailable?(result.state==='error'?'重试解析':'开始解析'):'请先选择 DSH 模型'):null))
+        result&&!isRunning?h('button',{className:'ph-btn',disabled:busy||!result.modelAvailable,onClick:()=>begin(result.state==='error')},result.modelAvailable?(result.state==='error'?'重试解析':'开始解析'):'请先选择 DSH 模型'):null,
+        result&&!isRunning&&result.onlineChoice!=null?h('button',{className:'ph-btn ghost',disabled:busy,onClick:()=>setChoosingNetwork(true)},'更改联网权限'):null))
       const d=data.diagram,c=data.challenge,m=data.method
       const node=(kind,title,body,icon,extra)=>h('div',{className:'ph-idea-node '+kind},
         icon?h(IdeaIcon,{kind:icon}):null,h('h4',null,title),body?h('p',null,body):null,extra)
