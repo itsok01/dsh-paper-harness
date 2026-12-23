@@ -517,7 +517,7 @@ window.__ModuleLoader__.load({
         h('style',null,IDEA_CSS),
         h('article',{className:'ph-idea-dialog',role:'dialog','aria-modal':true,'aria-labelledby':'ph-idea-title',ref:dialogRef},header,content))
       if(!data)return shell(h('div',{className:'ph-idea-empty','aria-live':'polite'},
-        h('h3',null,problem||result?.state==='error'?'暂未完成解析':isRunning?(result.state==='queued'?'等待解析…':'正在重构研究构思…'):result?'这篇文献还没有解析':'正在加载…'),
+        h('h3',null,problem||result?.state==='error'?'解析失败':isRunning?(result.state==='queued'?'等待解析…':'正在重构研究构思…'):result?'这篇文献还没有解析':'正在加载…'),
         h('p',null,problem||result?.error||(isRunning?((result?.progress?result.progress+'。':'')+'分析将在后台继续，你可以先返回阅读。'):result?(result.auto?'分析将发送论文文本至当前模型；结果保存在本地。':'自动分析尚未开启。开启后，新导入的文献将自动解析；也可仅分析本篇。'):'')),
         result&&!isRunning?h('button',{className:'ph-btn',disabled:busy||!result.modelAvailable,onClick:()=>begin(result.state==='error')},result.modelAvailable?(result.state==='error'?'重试解析':'开始解析'):'请先选择 DSH 模型'):null))
       const d=data.diagram,c=data.challenge,m=data.method
@@ -552,6 +552,7 @@ window.__ModuleLoader__.load({
               node('insight','新的理论认识',d.insight)),
             h('div',{className:'ph-idea-story'},
               problem?h('p',{className:'ph-idea-status'},problem):null,
+              !data.sources.length?h('p',{className:'ph-idea-status'},'研究构思已生成 · 关键原文暂未定位'):null,
               paper.analyzedPages < paper.pageCount?h('p',{className:'ph-idea-status'},'基于已解析的 '+paper.analyzedPages+' / '+paper.pageCount+' 页'):null,
               h('section',null,sectionTitle('01','我想要挑战什么？'),
                 para('Target',c.target,'challenge.target'),
