@@ -107,11 +107,12 @@ test('optional lookup submits only named setting and includes verified candidate
  fixture.method.opportunity={kind:'priorStudy',title:candidate.title,description:'我可以借鉴其竞赛情境。',candidateId:'candidate-1',sourceQuote:candidate.abstract}
  let calls=0,query=''
  const adapter={async *streamText({system,messages}){
-  if(++calls===1)yield JSON.stringify({setting:'MIT Solve',page:1,studyYear:2024})
-  else{assert.match(system,/完整标准案例/);assert.match(messages[0].content[0].text,/Prior MIT Solve study/);yield JSON.stringify(fixture)}
+  if(++calls===1)yield JSON.stringify({setting:'MIT Solve',aliases:[],context:['innovation competition experiment'],studyYear:2024})
+  else if(calls===2)yield JSON.stringify({id:'priorStudy-1',description:'我可以借鉴已有竞赛研究的实验场景。'})
+  else{assert.match(system,/完整标准案例/);assert.match(messages[0].content[0].text,/Prior MIT Solve study/);yield JSON.stringify({...fixture,method:{...fixture.method,opportunity:null}})}
  }}
  const result=await generateIdea(doc,adapter,new AbortController().signal,()=>{},async q=>{query=q;return {results:[candidate]}})
- assert.equal(query,'MIT Solve field experiment')
+ assert.deepEqual(query.terms,['MIT Solve']);assert.equal(query.kind,'academic');assert.equal(query.year,2024);assert.deepEqual(query.context,['innovation competition experiment'])
  assert.equal(result.method.opportunity.title,candidate.title)
 })
 test('PDF line-break hyphenation, smart quotes, ligatures and incorrect printed page are corrected from real text',()=>{
@@ -149,4 +150,36 @@ test('if even targeted citation lookup fails, valid analysis survives with zero 
  assert.equal(calls,2)
  assert.equal(actual.sources.length,0)
  assert.deepEqual(actual.diagram,fixture.diagram)
+})
+import {createOpportunitySearch} from '../lib/opportunity-search.js'
+test('full text finds an earlier paper even when platform name is absent from abstract',async()=>{
+ const calls=[]
+ const paperRow={title:'Climate change framing and innovator attention: Evidence from an email field experiment',pubYear:'2023',pmcid:'PMC9934014',journalTitle:'PNAS',abstractText:'We report an email field experiment with MIT to invite innovators to a technology competition.'}
+ const later={...paperRow,pmcid:'PMC12345',pubYear:'2025'}
+ const stub=async (url)=>{
+  calls.push(String(url))
+  return {ok:true,json:async()=>({resultList:{result:[paperRow,later]}}),text:async()=>'<article><body><p>We implement a field experiment using messages to invite innovators to a competition called MIT Solve.</p></body></article>'}
+ }
+ const search=createOpportunitySearch({fetchImpl:stub,academicSearch:async()=>({results:[]})})
+ const result=await search({terms:['MIT Solve'],context:['innovation competition experiment'],year:2024})
+ assert.equal(result.results.length,1)
+ assert.equal(result.results[0].title,paperRow.title)
+ assert.equal(result.results[0].evidenceType,'fulltext')
+ assert.match(result.results[0].evidence,/MIT Solve/)
+ assert.ok(!calls.some(x=>x.includes('PMC12345')))
+})
+test('web fallback occurs only after academic selector rejects candidates',async()=>{
+ const doc={...paper,year:'2026',pages:['MIT Solve 2024 Global Health Equity Challenge',...paper.pages.slice(1)]}
+ let n=0;const stages=[]
+ const adapter={async *streamText(){
+   n++;if(n===1)yield JSON.stringify({setting:'MIT Solve',context:['innovation screening'],studyYear:2024})
+   else if(n===2)yield JSON.stringify({id:null})
+   else if(n===3)yield JSON.stringify({id:'publicNews-1',description:'我可以借助公开的创新筛选平台开展联系。'})
+   else yield JSON.stringify({...sample,method:{...sample.method,opportunity:null}})
+ }}
+ const run=async ({kind})=>{stages.push(kind);return {results:[{title:kind==='academic'?'Unrelated study':'Platform announcement',year:'2023',url:'https://example.org',venue:'Organization',abstract:'MIT Solve provides a public platform for innovation challenges.'}]}}
+ const result=await generateIdea(doc,adapter,new AbortController().signal,()=>{},run)
+ assert.deepEqual(stages,['academic','web'])
+ assert.equal(result.method.opportunity.kind,'publicNews')
+ assert.equal(result.method.opportunity.title,'Platform announcement')
 })
