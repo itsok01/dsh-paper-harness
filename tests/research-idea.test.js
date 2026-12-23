@@ -114,3 +114,39 @@ test('optional lookup submits only named setting and includes verified candidate
  assert.equal(query,'MIT Solve field experiment')
  assert.equal(result.method.opportunity.title,candidate.title)
 })
+test('PDF line-break hyphenation, smart quotes, ligatures and incorrect printed page are corrected from real text',()=>{
+ const fixture=structuredClone(sample)
+ const original='The “expla-\nnation” supports eﬀective human judgment.'
+ const doc={...paper,pages:['Cover',original,'Other page']}
+ fixture.sources=[{field:'challenge.assumption',page:3,quote:'The "explanation" supports effective human judgment.'}]
+ const actual=validateIdea(JSON.stringify(fixture),doc)
+ assert.deepEqual(actual.sources,[{field:'challenge.assumption',page:2,quote:original}])
+})
+test('quote recovery selects immutable original snippets, without rerunning analysis',async()=>{
+ const fixture=structuredClone(sample)
+ fixture.sources=[{field:'challenge.assumption',page:1,quote:'An invented quote that cannot match any actual PDF.'}]
+ const original='The theory assumes that algorithmic explanations improve human judgment and collaboration through greater transparency.'
+ const doc={...paper,pages:[original]}
+ let calls=0
+ const adapter={async *streamText({messages}){
+   if(++calls===1){yield JSON.stringify(fixture);return}
+   const {anchors}=JSON.parse(messages[0].content[0].text)
+   assert.equal(anchors[0].quote,original)
+   yield JSON.stringify([{field:'challenge.assumption',id:anchors[0].id},{field:'challenge.instrument',id:'not-a-real-anchor'}])
+ }}
+ const actual=await generateIdea(doc,adapter,new AbortController().signal)
+ assert.equal(calls,2)
+ assert.deepEqual(actual.sources,[{field:'challenge.assumption',page:1,quote:original}])
+ assert.deepEqual(actual.challenge,fixture.challenge)
+})
+test('if even targeted citation lookup fails, valid analysis survives with zero fabricated citations',async()=>{
+ const fixture=structuredClone(sample)
+ fixture.sources=[]
+ const doc={...paper,pages:['This paper examines algorithmic output and human evaluation through a randomized field experiment.']}
+ let calls=0
+ const adapter={async *streamText(){yield ++calls===1?JSON.stringify(fixture):'[]'}}
+ const actual=await generateIdea(doc,adapter,new AbortController().signal)
+ assert.equal(calls,2)
+ assert.equal(actual.sources.length,0)
+ assert.deepEqual(actual.diagram,fixture.diagram)
+})
