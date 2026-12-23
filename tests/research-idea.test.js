@@ -26,12 +26,17 @@ test('opt-in, queue deduplication, persistence, cached reuse and content invalid
   await assert.rejects(service.request(paper.id),/确认/)
   await assert.rejects(service.setAuto(true,false),/确认/)
   await service.setAuto(true,true)
+  assert.equal(service.settings().onlineChoice,null)
+  service.onNewPaper(paper)
+  assert.equal((await service.request(paper.id,{consent:true})).state,'idle')
+  await service.setOnline(false,true)
   service.onNewPaper(paper)
   await Promise.all([service.request(paper.id,{consent:true}),service.request(paper.id,{consent:true})])
   await wait(async()=> (await service.status(paper.id)).state==='ready')
   assert.equal(count,1);service.dispose()
   service=make();await service.init()
   assert.equal(service.settings().auto,true)
+  assert.equal(service.settings().onlineChoice,'deny')
   assert.equal((await service.request(paper.id,{consent:true})).state,'ready')
   assert.equal(count,1)
   current.pages.push('new content')
@@ -76,6 +81,7 @@ test('actual PaperStore import triggers background job when opted in',async()=>{
  try{
    await store.init();await idea.init();store.onNewPaper=idea.onNewPaper
    await idea.setAuto(true,true)
+   await idea.setOnline(false,true)
    const record=await store.importPdf(Buffer.from('fake text PDF'),'test.pdf')
    await wait(async()=> (await idea.status(record.id)).state==='ready')
    assert.equal((await idea.status(record.id)).data.paperId,record.id)
@@ -182,4 +188,32 @@ test('web fallback occurs only after academic selector rejects candidates',async
  assert.deepEqual(stages,['academic','web'])
  assert.equal(result.method.opportunity.kind,'publicNews')
  assert.equal(result.method.opportunity.title,'Platform announcement')
+})
+test('network permission must be explicitly chosen before automatic or manual model analysis; approval persists',async()=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'idea-consent-'))
+ const store={dataRoot:root,full:id=>id===paper.id?paper:null}
+ let calls=0,usedSearch=null
+ const search=async()=>({results:[]})
+ const make=()=>createIdeaService({store,llm,search,generate:async(_paper,_llm,_signal,_progress,selectedSearch)=>{
+  calls++;usedSearch=selectedSearch;return validateIdea(JSON.stringify(sample),paper)
+ }})
+ try{
+  let service=make();await service.init()
+  assert.equal(service.settings().onlineChoice,null)
+  await service.setAuto(true,true)
+  service.onNewPaper(paper)
+  assert.equal((await service.request(paper.id,{consent:true})).state,'idle')
+  assert.equal(calls,0)
+  await assert.rejects(service.setOnline(true,false),/确认/)
+  await service.setOnline(true,true)
+  await service.request(paper.id,{consent:true})
+  await wait(async()=> (await service.status(paper.id)).state==='ready')
+  assert.equal(calls,1);assert.equal(usedSearch,search)
+  service.dispose();service=make();await service.init()
+  assert.equal(service.settings().onlineChoice,'allow')
+  assert.equal(service.settings().online,true)
+  await service.setOnline(false,true)
+  assert.equal(service.settings().onlineChoice,'deny')
+  service.dispose()
+ }finally{await rm(root,{recursive:true,force:true})}
 })
