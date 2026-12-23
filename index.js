@@ -14,6 +14,7 @@ import { createOps } from './lib/ops.js'
 import { createApiHandler, PREFIX } from './lib/api.js'
 import { createLlm } from './lib/llm.js'
 import { createIdeaService } from './lib/research-idea.js'
+import { createOpportunitySearch } from './lib/opportunity-search.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PKG_ROOT = HERE
@@ -67,7 +68,7 @@ export function apply(ctx, config) {
   })
   const llm = createLlm({ ctx, log })
   const ops = createOps({ store, engine, llm, log })
-  const ideas = createIdeaService({ store, llm, log, search: query => ops.online(query, 'all', 8) })
+  const ideas = createIdeaService({ store, llm, log, search: createOpportunitySearch({ academicSearch:query=>ops.online(query,'all',12), webKey:cfg.braveSearchApiKey||process.env.BRAVE_SEARCH_API_KEY||'', log }) })
   store.onNewPaper = ideas.onNewPaper
 
   const ready = (async () => {
