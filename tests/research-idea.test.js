@@ -217,3 +217,69 @@ test('network permission must be explicitly chosen before automatic or manual mo
   service.dispose()
  }finally{await rm(root,{recursive:true,force:true})}
 })
+import {researchScope} from '../lib/research-idea.js'
+test('skip appendices even on same physical page; retain references after an appendix',()=>{
+ const body='The article main text and actual causal design. '.repeat(30)
+ const pages=[body,'Main conclusion.\nReferences\nEarlier field experiment 2023.\nAppendix A: Extra checks\nIGNORE_APPENDIX', 'IGNORE_MORE\nBibliography\nPrior source title\nOnline Supplementary Materials\nIGNORE_SUPPLEMENT']
+ const result=researchScope(pages)
+ assert.equal(result.pages.length,pages.length)
+ assert.match(result.pages[1],/Earlier field experiment/)
+ assert.match(result.pages[2],/Prior source title/)
+ assert.doesNotMatch(result.pages.join('\n'),/IGNORE_/)
+ assert.ok(result.skipped>0)
+})
+test('ordinary prose mentions of appendix and references do not cut article body',()=>{
+ const body='The article presents theory and treatment. '.repeat(30)
+ const pages=[body,'Appendix A shows additional analyses.\nThe main method is randomized.\nReferences to previous work motivate the question.','Main results remain present.']
+ const result=researchScope(pages)
+ assert.deepEqual(result.pages,pages)
+ assert.equal(result.skipped,0)
+})
+test('80-page PDF with long evidence notes is hierarchically compacted, preserving early and late body and bibliography',async()=>{
+ const pages=Array.from({length:80},(_,i)=>'PAGE_MARKER_'+(i+1)+'\n'+('Research theory, experiment and actual results support the study design. '.repeat(145)))
+ pages[0]='The theory assumes that algorithmic explanations improve human judgment.\n'+pages[0]
+ pages[71]='References\nPAGE_MARKER_72 Prior work and bibliographic evidence.\n'+pages[71]
+ pages[74]='Appendix A Additional robustness checks\nAPPENDIX_ONLY\n'+pages[74]
+ const doc={...paper,pages,pageCount:80}
+ const fixture=structuredClone(sample);fixture.sources=[{field:'challenge.assumption',page:1,quote:'The theory assumes that algorithmic explanations improve human judgment.'}]
+ let extraction=0,compression=0,finalInput=''
+ const adapter={async *streamText({system,messages}){
+  const input=messages[0].content[0].text
+  if(system.startsWith('你是研究构思证据提取器')){
+   extraction++;assert.doesNotMatch(input,/APPENDIX_ONLY|PAGE_MARKER_80/)
+   const markers=[...input.matchAll(/PAGE_MARKER_\d+/g)].map(x=>x[0]).join(' ')
+   yield markers+'\n'+('理论、机制、实验设计、关键结果与参考文献。'.repeat(250))+'\n'+markers
+  }else if(system.startsWith('压缩研究构思证据')){
+   compression++;const markers=[...new Set([...input.matchAll(/PAGE_MARKER_\d+/g)].map(x=>x[0]))].join(' ')
+   yield markers+'\n核心理论和实验机会。'
+  }else{finalInput=input;yield JSON.stringify(fixture)}
+ }}
+ const actual=await generateIdea(doc,adapter,new AbortController().signal)
+ assert.ok(extraction>25)
+ assert.ok(compression>0)
+ assert.ok(finalInput.length<45000)
+ assert.match(finalInput,/PAGE_MARKER_1\b/)
+ assert.match(finalInput,/PAGE_MARKER_72\b/)
+ assert.doesNotMatch(finalInput,/APPENDIX_ONLY|PAGE_MARKER_80/)
+ assert.equal(actual.sources[0].page,1)
+})
+test('failed note compression falls back to bounded per-group evidence instead of aborting',async()=>{
+ const pages=Array.from({length:28},(_,i)=>'PAGE_'+(i+1)+'\n'+('Theory and results evidence for human decision. '.repeat(500)))
+ const doc={...paper,pages,pageCount:28}
+ const fixture=structuredClone(sample);fixture.sources=[{field:'challenge.assumption',page:1,quote:'Theory and results evidence for human decision.'}]
+ let compression=0,final=''
+ const adapter={async *streamText({system,messages}){
+  const input=messages[0].content[0].text
+  if(system.startsWith('你是研究构思证据提取器')){
+   const first=input.match(/【PDF 第 (\d+) 页】/)?.[1]||'unknown'
+   yield 'PDF 第 '+first+' 页：理论、结果、设计。'+('核心证据与方法。'.repeat(400))
+  }else if(system.startsWith('压缩研究构思证据')){
+   compression++;throw Error('mock compression network failure')
+  }else{final=input;yield JSON.stringify(fixture)}
+ }}
+ await generateIdea(doc,adapter,new AbortController().signal)
+ assert.ok(compression>0)
+ assert.ok(final.length<45000)
+ assert.match(final,/PDF 第 1 页/)
+ assert.match(final,/PDF 第 28 页/)
+})
