@@ -46,15 +46,15 @@
 
 **不只是读懂一篇论文，更是学习如何想到一篇论文。**
 
-## 安装新版
+## 安装正式版
 
 在 DeepSeek Harness 的插件安装入口输入：
 
 ```text
-github:itsok01/dsh-paper-harness#feature/research-idea-preview
+github:itsok01/dsh-paper-harness
 ```
 
-新增功能目前位于 [feature/research-idea-preview 测试分支](https://github.com/itsok01/dsh-paper-harness/tree/feature/research-idea-preview)，尚未合并到 main。每篇论文都需要单独选择是否允许联网，确认后才会开始分析。解析完成后，可通过左上角「返回阅读」进入原有阅读界面。
+「Idea 从何而来」现已随主分支正式公开发布，项目沿用原项目的 MIT 开源许可证，欢迎自由使用、学习与改进。每篇论文都需要单独选择是否允许联网，确认后才会开始分析。解析完成后，可通过左上角「返回阅读」进入原有阅读界面。
 
 ---
 
@@ -97,10 +97,10 @@ github:itsok01/dsh-paper-harness#feature/research-idea-preview
 - Node.js ≥ 22（Harness 自带运行时也行）
 - pnpm（推荐）或 npm
 
-## 本地安装（新版测试分支）
+## 本地安装（正式版）
 
 ```bash
-git clone -b feature/research-idea-preview https://github.com/itsok01/dsh-paper-harness.git
+git clone https://github.com/itsok01/dsh-paper-harness.git
 cd dsh-paper-harness
 pnpm install
 ```
