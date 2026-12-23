@@ -23,21 +23,17 @@ test('opt-in, queue deduplication, persistence, cached reuse and content invalid
   let service=make();await service.init()
   assert.equal(service.settings().auto,false)
   service.onNewPaper(paper);assert.equal((await service.status(paper.id)).state,'idle')
-  await assert.rejects(service.request(paper.id),/确认/)
-  await assert.rejects(service.setAuto(true,false),/确认/)
-  await service.setAuto(true,true)
-  assert.equal(service.settings().onlineChoice,null)
-  service.onNewPaper(paper)
+  assert.deepEqual(service.settings().pending,[paper.id])
+  assert.equal((await service.request(paper.id)).state,'idle')
   assert.equal((await service.request(paper.id,{consent:true})).state,'idle')
-  await service.setOnline(false,true)
-  service.onNewPaper(paper)
-  await Promise.all([service.request(paper.id,{consent:true}),service.request(paper.id,{consent:true})])
+  assert.equal((await service.request(paper.id,{automatic:true,consent:true,online:true})).state,'idle')
+  await Promise.all([service.request(paper.id,{consent:true,online:false}),service.request(paper.id,{consent:true,online:false})])
   await wait(async()=> (await service.status(paper.id)).state==='ready')
   assert.equal(count,1);service.dispose()
   service=make();await service.init()
-  assert.equal(service.settings().auto,true)
-  assert.equal(service.settings().onlineChoice,'deny')
-  assert.equal((await service.request(paper.id,{consent:true})).state,'ready')
+  assert.equal(service.settings().auto,false)
+  assert.equal((await service.status(paper.id)).onlineChoice,'deny')
+  assert.equal((await service.request(paper.id,{consent:true,online:true})).state,'ready')
   assert.equal(count,1)
   current.pages.push('new content')
   assert.equal((await service.status(paper.id)).state,'idle')
@@ -74,15 +70,16 @@ test('empty response includes selected model, event types and finish diagnostics
    for await(const d of adapter.streamText({system:'test',messages:[],analysis:true}))void d
  },/deepseek-flash.*reasoning-delta.*length/)
 })
-test('actual PaperStore import triggers background job when opted in',async()=>{
+test('actual PaperStore import waits for per-paper authorization',async()=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'idea-ingest-'))
  const store=new PaperStore({libraryRoot:root,engine:{async analyze(){return {figures:[],textPages:paper.pages,text:paper.text,title:paper.title,pageCount:5,analyzedPages:5}}}})
  const idea=createIdeaService({store,llm})
  try{
    await store.init();await idea.init();store.onNewPaper=idea.onNewPaper
-   await idea.setAuto(true,true)
-   await idea.setOnline(false,true)
    const record=await store.importPdf(Buffer.from('fake text PDF'),'test.pdf')
+   assert.deepEqual(idea.settings().pending,[record.id])
+   assert.equal((await idea.status(record.id)).state,'idle')
+   await idea.request(record.id,{consent:true,online:false})
    await wait(async()=> (await idea.status(record.id)).state==='ready')
    assert.equal((await idea.status(record.id)).data.paperId,record.id)
  }finally{idea.dispose();await rm(root,{recursive:true,force:true})}
@@ -189,33 +186,54 @@ test('web fallback occurs only after academic selector rejects candidates',async
  assert.equal(result.method.opportunity.kind,'publicNews')
  assert.equal(result.method.opportunity.title,'Platform announcement')
 })
-test('network permission must be explicitly chosen before automatic or manual model analysis; approval persists',async()=>{
+test('network choice is scoped to each paper and not inherited across imports or restart',async()=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'idea-consent-'))
- const store={dataRoot:root,full:id=>id===paper.id?paper:null}
- let calls=0,usedSearch=null
- const search=async()=>({results:[]})
- const make=()=>createIdeaService({store,llm,search,generate:async(_paper,_llm,_signal,_progress,selectedSearch)=>{
-  calls++;usedSearch=selectedSearch;return validateIdea(JSON.stringify(sample),paper)
+ const another={...paper,id:'789abc'},third={...paper,id:'456abc'}
+ const store={dataRoot:root,full:id=>[paper,another,third].find(p=>p.id===id)}
+ const calls=[]
+ const search=async()=>({results:[],available:true})
+ const make=()=>createIdeaService({store,llm,search,generate:async(doc,_llm,_signal,_progress,selectedSearch)=>{
+  calls.push({id:doc.id,online:!!selectedSearch})
+  if(selectedSearch)await selectedSearch({kind:'academic',terms:['test']})
+  return validateIdea(JSON.stringify(sample),doc)
  }})
  try{
   let service=make();await service.init()
-  assert.equal(service.settings().onlineChoice,null)
-  await service.setAuto(true,true)
-  service.onNewPaper(paper)
+  service.onNewPaper(paper);service.onNewPaper(another)
   assert.equal((await service.request(paper.id,{consent:true})).state,'idle')
-  assert.equal(calls,0)
-  await assert.rejects(service.setOnline(true,false),/确认/)
-  await service.setOnline(true,true)
-  await service.request(paper.id,{consent:true})
+  assert.equal((await service.request(paper.id,{online:true})).state,'idle')
+  assert.equal(calls.length,0)
+  await service.request(paper.id,{consent:true,online:true})
   await wait(async()=> (await service.status(paper.id)).state==='ready')
-  assert.equal(calls,1);assert.equal(usedSearch,search)
+  assert.equal((await service.status(paper.id)).searchTrace[0].kind,'academic')
+  assert.equal((await service.status(another.id)).state,'idle')
+  assert.equal((await service.request(another.id,{automatic:true,consent:true,online:true})).state,'idle')
+  await service.request(another.id,{consent:true,online:false})
+  await wait(async()=> (await service.status(another.id)).state==='ready')
+  assert.deepEqual(calls,[{id:paper.id,online:true},{id:another.id,online:false}])
   service.dispose();service=make();await service.init()
-  assert.equal(service.settings().onlineChoice,'allow')
-  assert.equal(service.settings().online,true)
-  await service.setOnline(false,true)
-  assert.equal(service.settings().onlineChoice,'deny')
+  assert.equal((await service.status(paper.id)).onlineChoice,'allow')
+  assert.equal((await service.status(another.id)).onlineChoice,'deny')
+  service.onNewPaper(third)
+  assert.equal((await service.request(third.id,{consent:true})).state,'idle')
+  assert.equal(calls.length,2)
   service.dispose()
  }finally{await rm(root,{recursive:true,force:true})}
+})
+test('native DSH search recovers full-text platform precedent when public indexes fail',async()=>{
+ const queries=[]
+ const search=createOpportunitySearch({
+  fetchImpl:async()=>{throw Error('index unreachable')},
+  academicSearch:async()=>{throw Error('index unreachable')},
+  nativeSearch:async q=>{queries.push(q);return {sources:[{title:'Climate change framing and innovator attention',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9934014/',publishedAt:'2023-02-01',snippet:'An email field experiment.'}]}},
+  nativeFetch:async()=>({statusCode:200,body:{kind:'html',content:'<body><p>We implement a field experiment to study participation in MIT Solve.</p></body>'}})
+ })
+ const result=await search({terms:['MIT Solve'],year:2024})
+ assert.match(queries[0],/"MIT Solve"/)
+ assert.equal(result.results.length,1)
+ assert.equal(result.results[0].direct,true)
+ assert.match(result.results[0].evidence,/MIT Solve/)
+ assert.ok(result.errors.length)
 })
 import {researchScope} from '../lib/research-idea.js'
 test('skip appendices even on same physical page; retain references after an appendix',()=>{
