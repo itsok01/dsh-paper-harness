@@ -1,4 +1,66 @@
-# Paper Harness · 文献台
+# Paper Harness · 文献台｜Idea 从何而来
+
+本项目基于 [@baigaobai](https://github.com/baigaobai) 开发的开源项目 [dsh-paper-harness](https://github.com/baigaobai/dsh-paper-harness) 进行二次开发。
+
+原有的文献管理、PDF 阅读、AI 陪读、翻译及文献检索等功能均来自原项目，感谢原作者的优秀工作与开源分享。
+
+**本版本新增功能：Idea 从何而来（Research Idea Lens）。**
+
+## 为什么开发这个功能？
+
+目前大多数 AI 文献阅读工具解决的是「这篇论文讲了什么」，却很少帮助读者思考：
+
+- 作者发现了什么值得挑战的理论假设？
+- 作者如何借用其他领域的理论形成自己的研究想法？
+- 作者是如何发现合适的实验情境，并设计实验验证想法的？
+
+传统 AI 总结降低了阅读成本，却容易让读者陷入被动接受信息的状态。
+
+**我们希望将文献阅读从获取研究结论，转变为学习如何构思一项研究。**
+
+## 我们做了什么？
+
+基于 Target–Instrument 理论分析框架与因果推断研究三部曲，逆向重构论文的研究构思过程。
+
+| 研究构思框架 | 核心问题 |
+| --- | --- |
+| 👑 **Target｜挑战什么** | 挖掘既有理论中的隐含假设。 |
+| ⚔️ **Instrument｜借用什么** | 寻找能够挑战该假设的理论工具。 |
+| **Cool Experiment｜发现实验机会** | 跨领域寻找可借鉴的研究情境。 |
+| **Theorizing｜重新解释机制** | 挑战既有理论假设，重新解释作用机制。 |
+| **Testing｜验证机制** | 理解作者如何通过研究设计检验理论想法。 |
+
+导入论文并确认分析后，插件将生成：
+
+- **研究构思图**：快速理解整篇论文的理论逻辑。
+- **作者视角解析**：以第一人称重构研究想法的形成过程。
+- **关键原文对照**：将理论推理与论文原文结合。
+- **实验机会溯源**：跨领域检索相关研究先例、公开信息及研究资源，理解实验情境可能如何被发现。
+
+## 局限性
+
+- 研究构思是基于论文证据的逆向推理，无法完全还原作者真实的灵感来源。
+- 当前框架更适合理论驱动、实证研究与因果推断类论文，对于综述、纯理论证明及部分技术工程类论文的适用性仍有待验证。
+- 分析质量受到所选大模型、PDF 文本提取质量及联网检索能力的影响。
+- 本功能旨在辅助研究训练与文献初读，而非替代原文精读和独立思考。
+
+**不只是读懂一篇论文，更是学习如何想到一篇论文。**
+
+## 安装新版
+
+在 DeepSeek Harness 的插件安装入口输入：
+
+```text
+github:itsok01/dsh-paper-harness#feature/research-idea-preview
+```
+
+新增功能目前位于 [feature/research-idea-preview 测试分支](https://github.com/itsok01/dsh-paper-harness/tree/feature/research-idea-preview)，尚未合并到 main。每篇论文都需要单独选择是否允许联网，确认后才会开始分析。解析完成后，可通过左上角「返回阅读」进入原有阅读界面。
+
+---
+
+## 原项目：Paper Harness · 文献台
+
+以下为原项目的核心功能介绍和使用说明（安装地址与新版隐私说明已相应更新）。
 
 > A literature workbench for [DeepSeek Harness](https://github.com/deepseek-ai): drop PDFs into a folder
 > and read them *with* an LLM — original layout on screen, every sentence selectable, one-click translation.
@@ -35,10 +97,10 @@
 - Node.js ≥ 22（Harness 自带运行时也行）
 - pnpm（推荐）或 npm
 
-## 安装
+## 本地安装（新版测试分支）
 
 ```bash
-git clone https://github.com/baigaobai/dsh-paper-harness.git
+git clone -b feature/research-idea-preview https://github.com/itsok01/dsh-paper-harness.git
 cd dsh-paper-harness
 pnpm install
 ```
@@ -67,7 +129,8 @@ dsh plugin --profile <profile> add link:<你 clone 下来的绝对路径>
 
 1. 侧边栏点「文献台」。
 2. 把 PDF 拖进文献库目录（默认是仓库下的 `library/`，可在配置里改成任意目录）的分类文件夹。
-3. 几秒后卡片出现，点进去开始读。选中正文任意一句 → 问 AI 或翻译。
+3. 文献索引完成后，确认当前论文是否允许联网，再开始「Idea 从何而来」分析；也可以返回阅读。
+4. 进入原有阅读界面后，选中正文任意一句 → 问 AI 或翻译。
 
 文献库根目录默认 `<仓库>/library`，也可以在 profile 的 `cordis.patch.yml` 里改：
 
@@ -165,8 +228,9 @@ POST /api/paper-harness/translation/:id/clear
 
 ## 隐私
 
-- 所有文献、索引、译文都只存在你本机的 `library/` 目录里，不会上传任何服务器。
-- 只有「问 AI / 翻译」时，才会把你选中的那段文字和论文上下文发给当前配置的模型服务。
+- 文献文件、索引、译文及研究构思缓存存储在本地文献库中。
+- 使用「问 AI / 翻译 / Idea 从何而来」时，相关论文文字和上下文会发送至当前配置的模型服务。
+- 研究构思的外部先例检索需逐篇确认授权；允许联网后，必要的公开组织名称和检索关键词会发送至检索服务。不联网仅关闭这项外部检索，并不意味着模型在本地运行。
 
 ## License
 
