@@ -481,7 +481,7 @@ window.__ModuleLoader__.load({
       }
       const toggleOnline=async()=>{
         const next=!result?.online
-        if(next && !window.confirm('开启后，插件将向公开学术检索服务发送论文中可核对的研究平台或企业专名，用于寻找同情境先例；不发送论文全文。是否开启？'))return
+        if(next && !window.confirm('开启后，插件将向公开学术检索服务（及已配置的网页搜索服务）发送公开研究平台专名、已发表论文的作者姓名和通用情境关键词，用于寻找先例与合作机会；不发送论文全文。是否开启？'))return
         setBusy(true);setProblem('')
         try{const config=await api('/research-idea/settings',{method:'POST',body:{online:next,consent:true}});if(alive.current){setResult(old=>({...old,...config}));onSettingsChange?.()}}
         catch(e){if(alive.current)setProblem(String(e.message||e))}
@@ -511,7 +511,7 @@ window.__ModuleLoader__.load({
         h('h2',{id:'ph-idea-title'},'Idea 从何而来'),
         h('div',{className:'ph-idea-controls'},
           data?h('button',{className:'ph-btn ghost',disabled:busy,onClick:()=>{if(window.confirm('重新分析将发送论文文本至 DSH 当前模型。继续？'))void begin(true)}},'重新分析'):null,
-          result?h('button',{className:'ph-btn ghost',disabled:busy,onClick:toggleOnline},result.online?'先例检索：开':'先例检索：关'):null,
+          result?h('button',{className:'ph-btn ghost',disabled:busy,onClick:toggleOnline},result.online?'机会检索：开':'机会检索：关'):null,
           result?h('button',{className:'ph-btn ghost',disabled:busy,onClick:toggleAuto},result.auto?'自动分析：开':'自动分析：关'):null))
       const shell=content=>h('div',{className:'ph-idea-overlay'},
         h('style',null,IDEA_CSS),
@@ -564,7 +564,7 @@ window.__ModuleLoader__.load({
                 para('我需要找到一个能够观察这种现象的实验情境',m.experiment,'method.experiment',false,'Cool Experiment｜发现实验机会'),
                 opportunity?h('div',{className:'ph-idea-opportunity'},
                   h('div',{className:'meta'},({priorStudy:'可借鉴的先前研究',publicNews:'公开情境线索',researchResources:'研究资源线索'})[opportunity.kind]),url?h('a',{href:url,target:'_blank',rel:'noopener noreferrer'},opportunity.title):h('strong',null,opportunity.title),
-                  h('div',{className:'meta'},opportunity.meta||''),h('p',null,opportunity.description),opportunity.sourceQuote?h('details',null,h('summary',null,'对照机会来源'),h('blockquote',null,(opportunity.sourcePage?'第 '+opportunity.sourcePage+' 页 · ':'候选摘要 · ')+opportunity.sourceQuote)):null):null,
+                  h('div',{className:'meta'},opportunity.meta||''),h('p',null,opportunity.description),opportunity.sourceQuote?h('details',null,h('summary',null,'对照机会来源'),h('blockquote',null,(opportunity.sourcePage?'第 '+opportunity.sourcePage+' 页 · ':'来源摘录 · ')+opportunity.sourceQuote)):null):null,
                 m.settingChoice?h('p',{className:'ph-idea-para'},m.settingChoice):null,
                 para('在这个情境下，我可以怎样重新解释原有机制？',m.theorizing,'method.theorizing',false,'Theorizing｜重新解释机制'),
                 para('我要怎样验证我的理论？',m.testing,'method.testing',false,'Testing｜验证机制')))))
