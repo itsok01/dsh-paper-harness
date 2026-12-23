@@ -68,7 +68,7 @@ export function apply(ctx, config) {
   })
   const llm = createLlm({ ctx, log })
   const ops = createOps({ store, engine, llm, log })
-  const ideas = createIdeaService({ store, llm, log, search: createOpportunitySearch({ academicSearch:query=>ops.online(query,'all',12), webKey:cfg.braveSearchApiKey||process.env.BRAVE_SEARCH_API_KEY||'', log }) })
+  const ideas = createIdeaService({ store, llm, log, search: createOpportunitySearch({ academicSearch:query=>ops.online(query,'all',12), nativeSearch:(query,signal)=>{const web=ctx.get?.('web')||ctx.web;if(!web?.search)throw Error('DSH 搜索服务不可用');return web.search({query,maxResults:10,llmProvider:llm.resolveModel().provider},signal)}, nativeFetch:(url,signal)=>{const web=ctx.get?.('web')||ctx.web;if(!web?.fetch)throw Error('DSH 网页读取服务不可用');return web.fetch({url},signal)}, webKey:cfg.braveSearchApiKey||process.env.BRAVE_SEARCH_API_KEY||'', log }) })
   store.onNewPaper = ideas.onNewPaper
 
   const ready = (async () => {
